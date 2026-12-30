@@ -1,0 +1,19 @@
+name: zz-check
+on: push
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: {python-version: "3.12"}
+      - run: cd backend && uv sync --group dev
+      - name: lint
+        run: cd backend && uvx ruff check packages/harness/deerflow/sandbox/search.py tests/test_sandbox_search_tools.py && uvx ruff format --check packages/harness/deerflow/sandbox/search.py tests/test_sandbox_search_tools.py
+      - name: search tests
+        if: always()
+        run: cd backend && PYTHONPATH=. uv run pytest -q tests/test_sandbox_search_tools.py
+      - name: other sandbox tests
+        if: always()
+        run: cd backend && PYTHONPATH=. uv run pytest -q $(ls tests/test_*sandbox*.py | grep -vE "search_tools|local_backend")
